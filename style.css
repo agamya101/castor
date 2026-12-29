@@ -74,6 +74,7 @@ table { border-collapse: collapse; } th, td { text-align: left; padding: .4rem .
 .katex-display { overflow-x: auto; overflow-y: hidden; padding: .2rem 0; }
 .acts { margin: .4rem 0 0 -.6rem; font-size: .875rem; } .acts button { padding: .15rem .6rem; }
 .error { color: var(--bad); margin: .5rem 0; } .error:empty { display: none; }
+.wait, .took { color: var(--soft); } .took { padding: .15rem .6rem; }
 .names { color: var(--soft); font-size: .9rem; }
 
 .empty { padding-top: 14vh; max-width: 30rem; }
@@ -104,5 +105,6 @@ dialog .row { margin-top: 1.5rem; } #wipe { margin-right: auto; padding-inline: 
   body.menu aside { display: flex; }
   #menu { display: block; margin-left: -.9rem; }
   .hint { visibility: hidden; }
+  header label { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .msg.busy::after { animation: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--bot) 28%, transparent); } }

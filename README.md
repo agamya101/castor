@@ -10,6 +10,7 @@ Castor and Pollux are the two bright stars of the Gemini constellation. In the c
 
 - Streaming replies, with stop and try again
 - Every Gemini chat model your key can use
+- Speed setting: Fast, Balanced or Deep, which controls how long the model thinks first
 - Images, PDFs and text or code files as attachments (14 MB per message)
 - Code blocks with copy, tables, and LaTeX maths
 - Saved chats, custom instructions, light and dark themes, mobile layout

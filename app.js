@@ -14,6 +14,7 @@ let apiKey = store.get('key', '') || sessionStorage.getItem('castor.key') || '';
 let chats = store.get('chats', []);
 let system = store.get('system', '');
 let model = store.get('model', DEFAULT_MODEL);
+let speed = store.get('speed', 'fast');
 let current = null;  // open chat, or null for a blank one
 let pending = [];    // files waiting to be sent
 let job = null;      // the reply being streamed: {chat, msg, ctrl}
@@ -125,6 +126,7 @@ function fillMessage(node, m) {
   node.className = 'msg ' + m.role + (busy ? ' busy' : '');
   const body = el('div', 'body');
   if (m.role === 'user') body.textContent = m.text; else body.innerHTML = markdown(m.text);
+  if (busy && !m.text) body.append(el('span', 'wait', 'Thinking' + (job.secs ? ', ' + job.secs + ' s' : '')));
   node.replaceChildren(el('span', 'sr', m.role === 'user' ? 'You' : 'Gemini'), body);
   if (m.files?.length) node.append(el('div', 'names', 'Attached: ' + m.files.map(f => f.name).join(', ')));
   if (m.error) node.append(el('p', 'error', m.error));
@@ -132,6 +134,7 @@ function fillMessage(node, m) {
     const acts = el('div', 'acts');
     if (m.text) acts.append(btn('Copy', 'quiet', e => copy(m.text, e.target)));
     if (m === current?.msgs.at(-1)) acts.append(btn('Try again', 'quiet', retry));
+    if (m.took != null) acts.append(el('span', 'took', m.took + ' s'));
     node.append(acts);
   }
 }
@@ -210,15 +213,30 @@ function toContents(msgs) {
   }).filter(c => c.parts.length);
 }
 
+// How long the model thinks before it answers. Thinking is the main cause of slow replies.
+function thinking() {
+  if (speed === 'balanced' || !/^gemini-([3-9]|flash|pro)/.test(model)) return null;
+  if (speed === 'deep') return { thinkingLevel: 'high' };
+  return { thinkingLevel: /flash-lite|^gemini-3\.6-flash|^gemini-3-flash/.test(model) ? 'minimal' : 'low' };
+}
+
 async function reply(chat) {
-  const body = { contents: toContents(chat.msgs) };
+  const body = { contents: toContents(chat.msgs) }, think = thinking();
+  if (think) body.generationConfig = { thinkingConfig: think };
   if (system) body.systemInstruction = { parts: [{ text: system }] };
+  const began = Date.now(), secs = () => Math.round((Date.now() - began) / 1000);
   const msg = { role: 'model', text: '' }, mine = { chat, msg, ctrl: new AbortController() };
   job = mine; chat.msgs.push(msg);
   drawChats(); drawThread(); drawSend(); toEnd(); say('Gemini is replying');
+  const tick = setInterval(() => { if (!msg.text) { mine.secs = secs(); drawReply(); } }, 1000);
   let reason = '';
   try {
-    const res = await call('models/' + encodeURIComponent(model) + ':streamGenerateContent?alt=sse', { method: 'POST', body: JSON.stringify(body), signal: mine.ctrl.signal });
+    const path = 'models/' + encodeURIComponent(model) + ':streamGenerateContent?alt=sse';
+    const post = () => call(path, { method: 'POST', body: JSON.stringify(body), signal: mine.ctrl.signal });
+    const res = await post().catch(e => {
+      if (!body.generationConfig || !/thinking/i.test(e.message)) throw e;
+      delete body.generationConfig; return post(); // this model doesn't take a thinking level
+    });
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     const take = line => {
       if (!line.startsWith('data:')) return;
@@ -243,6 +261,7 @@ async function reply(chat) {
   } catch (e) {
     msg.error = e.name === 'AbortError' ? (msg.text ? '' : 'Stopped.') : e instanceof SyntaxError || e instanceof TypeError ? 'The connection dropped partway. Try again.' : e.message;
   }
+  clearInterval(tick); msg.took = secs();
   job = null;
   say(msg.error || 'Reply finished');
   if (chats.includes(chat)) saveChats();
@@ -335,13 +354,15 @@ addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.len
 $('thread').addEventListener('click', e => { if (e.target.matches('.copy')) copy(e.target.closest('.code').querySelector('code').textContent, e.target); });
 $('new').onclick = () => openChat(null);
 $('model').onchange = e => { model = e.target.value; store.set('model', model); };
+$('speed').value = speed;
+$('speed').onchange = e => { speed = e.target.value; store.set('speed', speed); };
 $('openSettings').onclick = openSettings;
 $('setForm').addEventListener('submit', saveSettings);
 $('cancel').onclick = () => $('settings').close();
 $('wipe').onclick = () => {
   if (!confirm('Delete every chat and the saved key from this browser?')) return;
   job?.ctrl.abort();
-  for (const k of ['chats', 'key', 'system', 'model']) localStorage.removeItem('castor.' + k);
+  for (const k of ['chats', 'key', 'system', 'model', 'speed']) localStorage.removeItem('castor.' + k);
   sessionStorage.removeItem('castor.key');
   chats = []; current = null; apiKey = ''; system = '';
   $('settings').close(); drawChats(); drawThread();
