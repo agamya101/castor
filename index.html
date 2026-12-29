@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="A small chat page for the Gemini API that runs on your own key.">
+<title>Castor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 23 23 9' stroke='%238090c8' stroke-width='2'/%3E%3Ccircle cx='9' cy='23' r='6' fill='%233f63e0'/%3E%3Ccircle cx='23' cy='9' r='6' fill='%23e58a1f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" integrity="sha384-5TcZemv2l/9On385z///+d7MSYlvIEw9FuZTIdZ14vJLqWphw7e7ZPuOiCHJcFCP" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" integrity="sha384-cMkvdD8LoxVzGF/RPUKAcvmm49FQ0oxwDF3BGKtDXcEc+T1b2N+teh/OJfpU0jr6" crossorigin="anonymous"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<aside id="side" aria-label="Chats">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M9 23 23 9" class="link"/><circle cx="9" cy="23" r="5" class="you"/><circle cx="23" cy="9" r="5" class="bot"/></svg>
+    Castor
+  </div>
+  <button id="new" type="button">New chat</button>
+  <ul id="chats"></ul>
+  <button id="openSettings" type="button" class="quiet">Key and settings</button>
+</aside>
+
+<main>
+  <header>
+    <button id="menu" type="button" class="quiet" aria-controls="side" aria-expanded="false">Chats</button>
+    <label for="model">Model</label>
+    <select id="model"></select>
+  </header>
+  <div id="scroll"><div id="thread"></div></div>
+  <p id="status" class="sr" role="status"></p>
+  <form id="composer">
+    <div id="files"></div>
+    <label for="input" class="sr">Message</label>
+    <textarea id="input" rows="1" placeholder="Message Gemini"></textarea>
+    <div class="row">
+      <button id="attach" type="button" class="quiet">Attach</button>
+      <input id="picker" type="file" multiple hidden accept="image/png,image/jpeg,image/webp,application/pdf,text/*,.md,.py,.js,.ts,.java,.c,.cpp,.h,.json,.csv">
+      <span class="hint">Enter to send, Shift+Enter for a new line</span>
+      <button id="send" type="submit">Send</button>
+    </div>
+  </form>
+</main>
+
+<dialog id="settings" aria-labelledby="setTitle">
+  <form id="setForm">
+    <h2 id="setTitle">Key and settings</h2>
+    <label for="key">Gemini API key</label>
+    <input id="key" type="password" autocomplete="off" spellcheck="false">
+    <p class="note">Get one from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. It stays in this browser and is sent only to Google.</p>
+    <label class="check"><input id="remember" type="checkbox"> Remember the key on this device</label>
+    <label for="system">Custom instructions (optional)</label>
+    <textarea id="system" rows="3" placeholder="For example: keep answers short, use C++ for code"></textarea>
+    <p id="setError" class="error" role="alert"></p>
+    <div class="row">
+      <button id="wipe" type="button" class="quiet">Delete all chats and key</button>
+      <button id="cancel" type="button" class="quiet">Cancel</button>
+      <button id="save" type="submit">Save</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>
